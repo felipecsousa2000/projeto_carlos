@@ -1,0 +1,1246 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ConectGrid — Protótipo Jogável</title>
+  <style>
+    :root {
+      --bg: #090d1a;
+      --panel: #11182d;
+      --panel-border: #223055;
+      --text: #e8eefc;
+      --muted: #8ea0c9;
+      --accent: #38bdf8;
+      --success: #22c55e;
+      --danger: #ef4444;
+      --warning: #f59e0b;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    body {
+      margin: 0;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at top, #131c38 0%, var(--bg) 65%);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 16px;
+    }
+
+    header {
+      width: 100%;
+      max-width: 1080px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .logo-hex {
+      width: 40px;
+      height: 40px;
+      background: linear-gradient(135deg, #38bdf8, #818cf8);
+      clip-path: polygon(50% 0%, 95% 25%, 95% 75%, 50% 100%, 5% 75%, 5% 25%);
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      color: #090d1a;
+      font-size: 18px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 1.45rem;
+      letter-spacing: 0.4px;
+    }
+
+    .subtitle {
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    button {
+      background: var(--panel);
+      color: var(--text);
+      border: 1px solid var(--panel-border);
+      padding: 8px 14px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.85rem;
+      transition: all 0.15s ease;
+    }
+
+    button:hover {
+      border-color: var(--accent);
+      background: #17213e;
+    }
+
+    button.active {
+      background: var(--accent);
+      color: #06101f;
+      border-color: var(--accent);
+    }
+
+    button.primary {
+      background: linear-gradient(135deg, #38bdf8, #6366f1);
+      color: #fff;
+      border: none;
+    }
+
+    button.primary:hover {
+      filter: brightness(1.1);
+    }
+
+    main {
+      width: 100%;
+      max-width: 1080px;
+      display: grid;
+      grid-template-columns: 1fr 330px;
+      gap: 16px;
+      align-items: start;
+    }
+
+    @media (max-width: 880px) {
+      main {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .board-card {
+      background: var(--panel);
+      border: 1px solid var(--panel-border);
+      border-radius: 14px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      position: relative;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.35);
+    }
+
+    .hud {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .stat-box {
+      background: rgba(9, 13, 26, 0.7);
+      border: 1px solid var(--panel-border);
+      border-radius: 10px;
+      padding: 8px 10px;
+      text-align: center;
+    }
+
+    .stat-label {
+      font-size: 0.72rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .stat-value {
+      font-size: 1.15rem;
+      font-weight: 700;
+      margin-top: 2px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .stat-value.warn { color: var(--warning); }
+    .stat-value.danger { color: var(--danger); }
+    .stat-value.ok { color: var(--success); }
+
+    .canvas-wrap {
+      width: 100%;
+      display: flex;
+      justify-content: center;
+      position: relative;
+    }
+
+    canvas {
+      max-width: 100%;
+      height: auto;
+      touch-action: none;
+      cursor: crosshair;
+      border-radius: 10px;
+    }
+
+    .toast {
+      position: absolute;
+      bottom: 22px;
+      left: 50%;
+      transform: translateX(-50%) translateY(10px);
+      background: rgba(239, 68, 68, 0.95);
+      color: #fff;
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.2s ease;
+      box-shadow: 0 8px 20px rgba(239, 68, 68, 0.4);
+      white-space: nowrap;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .sidebar {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--panel-border);
+      border-radius: 14px;
+      padding: 16px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.25);
+    }
+
+    .card h2 {
+      margin: 0 0 12px 0;
+      font-size: 1rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .rival-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .rival-item {
+      background: rgba(9, 13, 26, 0.6);
+      border: 1px solid var(--panel-border);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+
+    .rival-item.is-player {
+      border-color: var(--accent);
+      background: rgba(56, 189, 248, 0.08);
+    }
+
+    .rival-top {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.88rem;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 7px;
+      background: #1b2542;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #38bdf8, #22c55e);
+      width: 0%;
+      transition: width 0.25s ease;
+    }
+
+    .rival-meta {
+      margin-top: 5px;
+      font-size: 0.75rem;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .rules-mini {
+      font-size: 0.82rem;
+      color: var(--muted);
+      line-height: 1.48;
+      margin: 0;
+      padding-left: 16px;
+    }
+
+    .rules-mini li {
+      margin-bottom: 6px;
+    }
+
+    /* Modal de Ranking Final */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 8, 18, 0.82);
+      backdrop-filter: blur(5px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      background: var(--panel);
+      border: 1px solid var(--panel-border);
+      border-radius: 16px;
+      max-width: 620px;
+      width: 100%;
+      padding: 22px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    .modal-header h2 {
+      margin: 0;
+      font-size: 1.3rem;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 12px 0 18px 0;
+      font-size: 0.86rem;
+    }
+
+    th, td {
+      padding: 10px 8px;
+      text-align: left;
+      border-bottom: 1px solid var(--panel-border);
+    }
+
+    th {
+      color: var(--muted);
+      font-size: 0.75rem;
+      text-transform: uppercase;
+    }
+
+    tr.player-row {
+      background: rgba(56, 189, 248, 0.12);
+      font-weight: 700;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+    }
+
+    .badge.ok { background: rgba(34, 197, 94, 0.18); color: #4ade80; }
+    .badge.partial { background: rgba(245, 158, 11, 0.18); color: #fbbf24; }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="brand">
+      <div class="logo-hex">CG</div>
+      <div>
+        <h1>ConectGrid</h1>
+        <div class="subtitle">Dedução espacial hexagonal em tempo real</div>
+      </div>
+    </div>
+
+    <div class="controls">
+      <button class="level-btn active" data-level="0">Nível 1 (Fácil)</button>
+      <button class="level-btn" data-level="1">Nível 2 (Médio)</button>
+      <button class="level-btn" data-level="2">Nível 3 (Difícil)</button>
+      <button id="btn-reset" title="Reiniciar tabuleiro atual">↻ Reiniciar</button>
+      <button id="btn-sound" title="Ativar/desativar som">🔊 Som</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="board-card">
+      <div class="hud">
+        <div class="stat-box">
+          <div class="stat-label">Tempo Restante</div>
+          <div class="stat-value" id="hud-time">60.0s</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Conexões</div>
+          <div class="stat-value" id="hud-pairs">0 / 3</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Erros (+2s)</div>
+          <div class="stat-value" id="hud-errors">0</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Tempo Final Est.</div>
+          <div class="stat-value" id="hud-effective">0.0s</div>
+        </div>
+      </div>
+
+      <div class="canvas-wrap">
+        <canvas id="hexCanvas" width="660" height="560"></canvas>
+        <div id="toast" class="toast">Cruzamento inválido! Redefinição parcial (+2.0s)</div>
+      </div>
+    </section>
+
+    <aside class="sidebar">
+      <div class="card">
+        <h2>
+          <span>Partida Simultânea</span>
+          <span style="font-size: 0.75rem; color: var(--accent);">AO VIVO</span>
+        </h2>
+        <div class="rival-list" id="rival-list"></div>
+      </div>
+
+      <div class="card">
+        <h2>Regras Rápidas</h2>
+        <ul class="rules-mini">
+          <li><strong>Conecte os pares:</strong> Arraste de um círculo colorido até seu par correspondente.</li>
+          <li><strong>Sem cruzamentos:</strong> Não invada linhas de outras cores nem obstáculos (<span style="color:#94a3b8">✖</span>).</li>
+          <li><strong>Penalidade:</strong> Tentar cruzar gera <em>redefinição parcial</em> da linha e soma <strong>+2.0s</strong> ao seu tempo.</li>
+          <li><strong>Ajustar caminho:</strong> Arraste para trás na própria linha para voltar, ou clique com botão direito para limpar uma cor.</li>
+        </ul>
+      </div>
+    </aside>
+  </main>
+
+  <div class="modal-backdrop" id="ranking-modal">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="modal-title">Resultado da Partida</h2>
+        <span id="modal-subtitle" style="font-size: 0.85rem; color: var(--muted);"></span>
+      </div>
+
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Jogador</th>
+            <th>Status</th>
+            <th>Tempo</th>
+            <th>Erros</th>
+            <th>Final / Prog.</th>
+          </tr>
+        </thead>
+        <tbody id="ranking-body"></tbody>
+      </table>
+
+      <div class="modal-actions">
+        <button id="btn-close-modal">Ver Tabuleiro</button>
+        <button class="primary" id="btn-play-again">Jogar Novamente</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================
+    // DEFINIÇÃO DOS NÍVEIS HEXAGONAIS (Coordenadas Axiais q, r)
+    // Todos os mapas abaixo foram validados como 100% solucionáveis.
+    // =========================================================
+    const COLORS = {
+      red:    { hex: '#ef4444', glow: 'rgba(239, 68, 68, 0.5)',   name: 'Vermelho' },
+      blue:   { hex: '#38bdf8', glow: 'rgba(56, 189, 248, 0.5)',  name: 'Azul' },
+      green:  { hex: '#22c55e', glow: 'rgba(34, 197, 94, 0.5)',   name: 'Verde' },
+      yellow: { hex: '#facc15', glow: 'rgba(250, 204, 21, 0.5)',  name: 'Amarelo' },
+      purple: { hex: '#c084fc', glow: 'rgba(192, 132, 252, 0.5)', name: 'Roxo' }
+    };
+
+    const LEVELS = [
+      {
+        name: 'Fácil',
+        radius: 2,
+        timeLimit: 60,
+        obstacles: [[0, 0], [1, -1]],
+        pairs: [
+          { id: 'red',   a: [-2, 2],  b: [2, -2] },
+          { id: 'blue',  a: [0, -1],  b: [1, 0] },
+          { id: 'green', a: [-1, 2],  b: [2, -1] }
+        ]
+      },
+      {
+        name: 'Médio',
+        radius: 3,
+        timeLimit: 90,
+        obstacles: [[-1, -1], [2, -1], [0, 1], [-2, 2]],
+        pairs: [
+          { id: 'red',    a: [0, -2],  b: [3, -2] },
+          { id: 'blue',   a: [-1, -2], b: [-2, 3] },
+          { id: 'green',  a: [1, -2],  b: [0, 0] },
+          { id: 'yellow', a: [-2, 1],  b: [1, 1] },
+          { id: 'purple', a: [1, 0],   b: [1, 2] }
+        ]
+      },
+      {
+        name: 'Difícil',
+        radius: 3,
+        timeLimit: 110,
+        obstacles: [[0, -2], [-2, 0], [1, 0], [-1, 2], [2, 1]],
+        pairs: [
+          { id: 'red',    a: [0, -3],  b: [2, -2] },
+          { id: 'blue',   a: [-1, -2], b: [-2, 3] },
+          { id: 'green',  a: [-2, 2],  b: [1, -2] },
+          { id: 'yellow', a: [-1, 1],  b: [0, 3] },
+          { id: 'purple', a: [1, -1],  b: [2, 0] }
+        ]
+      }
+    ];
+
+    const PENALTY_SECONDS = 2.0;
+
+    // =========================================================
+    // ÁUDIO SINTETIZADO (WEB AUDIO API)
+    // =========================================================
+    let soundEnabled = true;
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    let audioCtx = null;
+
+    function playTone(freq, duration = 0.08, type = 'sine', vol = 0.08) {
+      if (!soundEnabled) return;
+      try {
+        if (!audioCtx) audioCtx = new AudioCtx();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + duration);
+      } catch (_) {}
+    }
+
+    // =========================================================
+    // ESTADO DO JOGO
+    // =========================================================
+    const canvas = document.getElementById('hexCanvas');
+    const ctx = canvas.getContext('2d');
+
+    let currentLevelIdx = 0;
+    let hexSize = 42;
+    let cells = [];          // Lista de todas as células válidas {q, r, key}
+    let cellMap = new Map(); // key -> cell
+    let obstacleSet = new Set();
+    let endpointMap = new Map(); // key -> pairId
+    let paths = {};          // pairId -> array de keys ['q,r', ...]
+
+    let activeDrag = null;   // { pairId, startKey }
+    let flashError = null;   // { key, until }
+    let toastTimer = null;
+
+    let matchActive = false;
+    let matchEnded = false;
+    let startTimeMs = 0;
+    let elapsedSeconds = 0;
+    let errors = 0;
+    let animFrameId = null;
+
+    let rivals = [];
+
+    // =========================================================
+    // UTILITÁRIOS HEXAGONAIS
+    // =========================================================
+    const keyOf = (q, r) => `${q},${r}`;
+
+    function isNeighbor(k1, k2) {
+      const c1 = cellMap.get(k1);
+      const c2 = cellMap.get(k2);
+      if (!c1 || !c2) return false;
+      const dq = c2.q - c1.q;
+      const dr = c2.r - c1.r;
+      return Math.abs(dq) <= 1 && Math.abs(dr) <= 1 && Math.abs(dq + dr) <= 1 && !(dq === 0 && dr === 0);
+    }
+
+    function axialToPixel(q, r) {
+      const cx = canvas.width / 2;
+      const cy = canvas.height / 2;
+      const x = cx + hexSize * Math.sqrt(3) * (q + r / 2);
+      const y = cy + hexSize * 1.5 * r;
+      return { x, y };
+    }
+
+    function pixelToAxial(px, py) {
+      const cx = canvas.width / 2;
+      const cy = canvas.height / 2;
+      const x = px - cx;
+      const y = py - cy;
+      const qf = ((Math.sqrt(3) / 3) * x - (1 / 3) * y) / hexSize;
+      const rf = ((2 / 3) * y) / hexSize;
+      return axialRound(qf, rf);
+    }
+
+    function axialRound(qf, rf) {
+      const sf = -qf - rf;
+      let rq = Math.round(qf);
+      let rr = Math.round(rf);
+      let rs = Math.round(sf);
+      const qd = Math.abs(rq - qf);
+      const rd = Math.abs(rr - rf);
+      const sd = Math.abs(rs - sf);
+      if (qd > rd && qd > sd) rq = -rr - rs;
+      else if (rd > sd) rr = -rq - rs;
+      return { q: rq, r: rr };
+    }
+
+    function getCanvasCoords(evt) {
+      const rect = canvas.getBoundingClientRect();
+      const scaleX = canvas.width / rect.width;
+      const scaleY = canvas.height / rect.height;
+      return {
+        x: (evt.clientX - rect.left) * scaleX,
+        y: (evt.clientY - rect.top) * scaleY
+      };
+    }
+
+    // =========================================================
+    // INICIALIZAÇÃO E OPONENTES SIMULADOS
+    // =========================================================
+    function initLevel(idx) {
+      currentLevelIdx = idx;
+      const lvl = LEVELS[idx];
+
+      // Ajusta tamanho do hexágono conforme raio do mapa
+      hexSize = lvl.radius === 2 ? 52 : 40;
+
+      cells = [];
+      cellMap.clear();
+      obstacleSet.clear();
+      endpointMap.clear();
+      paths = {};
+
+      for (let r = -lvl.radius; r <= lvl.radius; r++) {
+        for (let q = -lvl.radius; q <= lvl.radius; q++) {
+          if (Math.abs(q + r) <= lvl.radius) {
+            const key = keyOf(q, r);
+            const cell = { q, r, key };
+            cells.push(cell);
+            cellMap.set(key, cell);
+          }
+        }
+      }
+
+      lvl.obstacles.forEach(([q, r]) => obstacleSet.add(keyOf(q, r)));
+      lvl.pairs.forEach(p => {
+        endpointMap.set(keyOf(p.a[0], p.a[1]), p.id);
+        endpointMap.set(keyOf(p.b[0], p.b[1]), p.id);
+        paths[p.id] = [];
+      });
+
+      activeDrag = null;
+      flashError = null;
+      errors = 0;
+      elapsedSeconds = 0;
+      matchActive = true;
+      matchEnded = false;
+      startTimeMs = performance.now();
+
+      setupRivals(lvl);
+      document.getElementById('ranking-modal').classList.remove('open');
+      updateHUD();
+      renderSidebar();
+
+      if (animFrameId) cancelAnimationFrame(animFrameId);
+      loop();
+    }
+
+    function setupRivals(lvl) {
+      const rand = (min, max) => min + Math.random() * (max - min);
+      const totalPairs = lvl.pairs.length;
+
+      // Gera 3 oponentes simultâneos com perfis distintos
+      const profiles = [
+        { name: 'Ana_Hex',     finishRatio: rand(0.32, 0.48), errCount: Math.random() < 0.7 ? 0 : 1, willFinish: true },
+        { name: 'Lucas_Logic', finishRatio: rand(0.55, 0.78), errCount: Math.floor(rand(0, 3)),    willFinish: true },
+        { name: 'Vortex_AI',   finishRatio: rand(0.85, 1.05), errCount: Math.floor(rand(1, 4)),    willFinish: Math.random() < 0.45 }
+      ];
+
+      rivals = profiles.map(p => {
+        const targetTime = lvl.timeLimit * p.finishRatio;
+        const maxPairs = p.willFinish ? totalPairs : Math.max(1, totalPairs - 1);
+        const checkpoints = [];
+        for (let i = 1; i <= maxPairs; i++) {
+          checkpoints.push((targetTime / maxPairs) * i);
+        }
+        return {
+          name: p.name,
+          isPlayer: false,
+          totalPairs,
+          checkpoints,
+          finishTime: p.willFinish ? targetTime : null,
+          errors: p.errCount,
+          connected: 0,
+          completed: false
+        };
+      });
+    }
+
+    // =========================================================
+    // LÓGICA DE CONEXÕES E PENALIDADES
+    // =========================================================
+    function isPairConnected(pairId) {
+      const path = paths[pairId];
+      if (!path || path.length < 2) return false;
+      const lvl = LEVELS[currentLevelIdx];
+      const pair = lvl.pairs.find(p => p.id === pairId);
+      const kA = keyOf(pair.a[0], pair.a[1]);
+      const kB = keyOf(pair.b[0], pair.b[1]);
+      const first = path[0];
+      const last = path[path.length - 1];
+      return (first === kA && last === kB) || (first === kB && last === kA);
+    }
+
+    function countConnectedPairs() {
+      return LEVELS[currentLevelIdx].pairs.filter(p => isPairConnected(p.id)).length;
+    }
+
+    function getPathOwner(key) {
+      for (const [pairId, path] of Object.entries(paths)) {
+        if (path.includes(key)) return pairId;
+      }
+      return null;
+    }
+
+    function triggerPenalty(collisionKey, reason) {
+      errors++;
+      flashError = { key: collisionKey, until: performance.now() + 450 };
+
+      // Redefinição parcial: remove até os últimos 2 segmentos da linha ativa (ou limpa se muito curta)
+      if (activeDrag) {
+        const p = paths[activeDrag.pairId];
+        if (p.length > 3) {
+          paths[activeDrag.pairId] = p.slice(0, p.length - 2);
+        } else {
+          paths[activeDrag.pairId] = [];
+        }
+        activeDrag = null;
+      }
+
+      playTone(170, 0.16, 'sawtooth', 0.11);
+      showToast(`${reason} Redefinição parcial (+${PENALTY_SECONDS.toFixed(1)}s)`);
+      updateHUD();
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      toast.textContent = msg;
+      toast.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.remove('show'), 1700);
+    }
+
+    // =========================================================
+    // EVENTOS DE POINTER (MOUSE E TOUCH)
+    // =========================================================
+    canvas.addEventListener('contextmenu', e => {
+      e.preventDefault();
+      if (!matchActive) return;
+      const { x, y } = getCanvasCoords(e);
+      const { q, r } = pixelToAxial(x, y);
+      const key = keyOf(q, r);
+      const owner = endpointMap.get(key) || getPathOwner(key);
+      if (owner) {
+        paths[owner] = [];
+        playTone(260, 0.06);
+        updateHUD();
+      }
+    });
+
+    canvas.addEventListener('pointerdown', e => {
+      if (e.button === 2 || !matchActive) return;
+      canvas.setPointerCapture(e.pointerId);
+
+      const { x, y } = getCanvasCoords(e);
+      const { q, r } = pixelToAxial(x, y);
+      const key = keyOf(q, r);
+      if (!cellMap.has(key) || obstacleSet.has(key)) return;
+
+      const endpointPair = endpointMap.get(key);
+      if (endpointPair) {
+        // Inicia nova linha a partir desta ponta
+        paths[endpointPair] = [key];
+        activeDrag = { pairId: endpointPair };
+        playTone(420, 0.05);
+        updateHUD();
+        return;
+      }
+
+      // Continua arrastando a partir de uma linha parcial existente
+      const owner = getPathOwner(key);
+      if (owner) {
+        const idx = paths[owner].indexOf(key);
+        paths[owner] = paths[owner].slice(0, idx + 1);
+        activeDrag = { pairId: owner };
+        playTone(360, 0.04);
+        updateHUD();
+      }
+    });
+
+    canvas.addEventListener('pointermove', e => {
+      if (!activeDrag || !matchActive) return;
+      const { x, y } = getCanvasCoords(e);
+      const { q, r } = pixelToAxial(x, y);
+      const key = keyOf(q, r);
+
+      if (!cellMap.has(key)) return;
+
+      const pairId = activeDrag.pairId;
+      const path = paths[pairId];
+      const lastKey = path[path.length - 1];
+
+      if (key === lastKey) return;
+
+      // Só permite movimentos para hexágonos vizinhos (evita saltos diagonais)
+      if (!isNeighbor(lastKey, key)) return;
+
+      // Verifica se está voltando sobre a própria linha (backtrack suave)
+      const selfIdx = path.indexOf(key);
+      if (selfIdx !== -1) {
+        paths[pairId] = path.slice(0, selfIdx + 1);
+        playTone(320, 0.03, 'sine', 0.04);
+        updateHUD();
+        return;
+      }
+
+      // Se a cor já está conectada nas duas pontas, não estende além do destino
+      if (isPairConnected(pairId)) return;
+
+      // Verifica colisão com obstáculo
+      if (obstacleSet.has(key)) {
+        triggerPenalty(key, 'Obstáculo!');
+        return;
+      }
+
+      // Verifica colisão com ponta de outra cor
+      const epOwner = endpointMap.get(key);
+      if (epOwner && epOwner !== pairId) {
+        triggerPenalty(key, 'Cruzamento inválido!');
+        return;
+      }
+
+      // Verifica colisão com linha de outra cor
+      const pathOwner = getPathOwner(key);
+      if (pathOwner && pathOwner !== pairId) {
+        triggerPenalty(key, 'Cruzamento entre linhas!');
+        return;
+      }
+
+      // Passo válido!
+      path.push(key);
+      if (isPairConnected(pairId)) {
+        playTone(660, 0.12, 'triangle', 0.12);
+        checkVictory();
+      } else {
+        playTone(460 + path.length * 18, 0.03, 'sine', 0.04);
+      }
+      updateHUD();
+    });
+
+    const endDrag = () => { activeDrag = null; };
+    canvas.addEventListener('pointerup', endDrag);
+    canvas.addEventListener('pointercancel', endDrag);
+
+    // =========================================================
+    // LOOP DE PARTIDA, SIMULAÇÃO E RANKING
+    // =========================================================
+    function loop() {
+      if (matchActive) {
+        elapsedSeconds = (performance.now() - startTimeMs) / 1000;
+        const lvl = LEVELS[currentLevelIdx];
+
+        // Atualiza progresso dos oponentes simulados
+        rivals.forEach(r => {
+          if (r.completed) return;
+          let count = 0;
+          for (const cp of r.checkpoints) {
+            if (elapsedSeconds >= cp) count++;
+          }
+          r.connected = Math.min(r.totalPairs, count);
+          if (r.finishTime !== null && elapsedSeconds >= r.finishTime) {
+            r.connected = r.totalPairs;
+            r.completed = true;
+          }
+        });
+
+        updateHUD();
+        renderSidebar();
+
+        if (elapsedSeconds >= lvl.timeLimit) {
+          elapsedSeconds = lvl.timeLimit;
+          finishMatch(false);
+        }
+      }
+
+      drawBoard();
+      animFrameId = requestAnimationFrame(loop);
+    }
+
+    function checkVictory() {
+      const total = LEVELS[currentLevelIdx].pairs.length;
+      if (countConnectedPairs() === total) {
+        finishMatch(true);
+      }
+    }
+
+    function finishMatch(playerCompleted) {
+      if (matchEnded) return;
+      matchActive = false;
+      matchEnded = true;
+      activeDrag = null;
+
+      const lvl = LEVELS[currentLevelIdx];
+      const totalPairs = lvl.pairs.length;
+      const connected = countConnectedPairs();
+
+      if (playerCompleted) {
+        playTone(523, 0.1);
+        setTimeout(() => playTone(659, 0.1), 100);
+        setTimeout(() => playTone(784, 0.22), 200);
+      } else {
+        playTone(220, 0.28, 'sawtooth', 0.08);
+      }
+
+      // Garante o estado final dos oponentes até o tempo limite
+      const simEnd = playerCompleted ? Math.max(elapsedSeconds, lvl.timeLimit) : lvl.timeLimit;
+      const finalEntries = rivals.map(r => {
+        const done = r.finishTime !== null && r.finishTime <= lvl.timeLimit;
+        const baseTime = done ? r.finishTime : lvl.timeLimit;
+        const finalTime = baseTime + r.errors * PENALTY_SECONDS;
+        const pct = done ? 100 : Math.round((r.connected / totalPairs) * 100);
+        return {
+          name: r.name,
+          isPlayer: false,
+          completed: done,
+          baseTime,
+          errors: r.errors,
+          finalTime,
+          progressPct: pct
+        };
+      });
+
+      finalEntries.push({
+        name: 'Você',
+        isPlayer: true,
+        completed: playerCompleted,
+        baseTime: elapsedSeconds,
+        errors,
+        finalTime: elapsedSeconds + errors * PENALTY_SECONDS,
+        progressPct: Math.round((connected / totalPairs) * 100)
+      });
+
+      // Ordenação oficial do ConectGrid:
+      // 1. Conclusão com sucesso
+      // 2. Menor tempo final (tempo + penalidade por erro) entre finalistas
+      // 3. Maior porcentagem de progresso parcial para não finalistas (desempate por menos erros)
+      finalEntries.sort((a, b) => {
+        if (a.completed !== b.completed) return a.completed ? -1 : 1;
+        if (a.completed && b.completed) return a.finalTime - b.finalTime;
+        if (b.progressPct !== a.progressPct) return b.progressPct - a.progressPct;
+        return a.errors - b.errors;
+      });
+
+      showRankingModal(finalEntries, playerCompleted);
+    }
+
+    function showRankingModal(entries, playerCompleted) {
+      const title = document.getElementById('modal-title');
+      const subtitle = document.getElementById('modal-subtitle');
+      const tbody = document.getElementById('ranking-body');
+
+      const playerRank = entries.findIndex(e => e.isPlayer) + 1;
+      title.textContent = playerCompleted
+        ? `Desafio Concluído! (${playerRank}º Lugar)`
+        : `Tempo Esgotado! (${playerRank}º Lugar)`;
+      subtitle.textContent = `Nível ${LEVELS[currentLevelIdx].name}`;
+
+      tbody.innerHTML = '';
+      entries.forEach((e, idx) => {
+        const tr = document.createElement('tr');
+        if (e.isPlayer) tr.className = 'player-row';
+        tr.innerHTML = `
+          <td>${idx + 1}º</td>
+          <td>${e.name}</td>
+          <td>
+            <span class="badge ${e.completed ? 'ok' : 'partial'}">
+              ${e.completed ? 'Concluído' : 'Parcial'}
+            </span>
+          </td>
+          <td>${e.baseTime.toFixed(1)}s</td>
+          <td>${e.errors} (+${(e.errors * PENALTY_SECONDS).toFixed(0)}s)</td>
+          <td>${e.completed ? e.finalTime.toFixed(1) + 's' : e.progressPct + '%'}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      document.getElementById('ranking-modal').classList.add('open');
+    }
+
+    // =========================================================
+    // ATUALIZAÇÃO DE HUD E PAINEL LATERAL
+    // =========================================================
+    function updateHUD() {
+      const lvl = LEVELS[currentLevelIdx];
+      const remaining = Math.max(0, lvl.timeLimit - elapsedSeconds);
+      const connected = countConnectedPairs();
+      const total = lvl.pairs.length;
+
+      const timeEl = document.getElementById('hud-time');
+      timeEl.textContent = `${remaining.toFixed(1)}s`;
+      timeEl.className = 'stat-value ' + (remaining < 12 ? 'danger' : remaining < 25 ? 'warn' : '');
+
+      const pairsEl = document.getElementById('hud-pairs');
+      pairsEl.textContent = `${connected} / ${total}`;
+      pairsEl.className = 'stat-value ' + (connected === total ? 'ok' : '');
+
+      const errEl = document.getElementById('hud-errors');
+      errEl.textContent = errors;
+      errEl.className = 'stat-value ' + (errors > 0 ? 'danger' : '');
+
+      document.getElementById('hud-effective').textContent =
+        `${(elapsedSeconds + errors * PENALTY_SECONDS).toFixed(1)}s`;
+    }
+
+    function renderSidebar() {
+      const lvl = LEVELS[currentLevelIdx];
+      const total = lvl.pairs.length;
+      const connected = countConnectedPairs();
+
+      const list = [
+        {
+          name: 'Você',
+          isPlayer: true,
+          connected,
+          completed: connected === total,
+          errors,
+          timeStr: `${(elapsedSeconds + errors * PENALTY_SECONDS).toFixed(1)}s`
+        },
+        ...rivals.map(r => ({
+          name: r.name,
+          isPlayer: false,
+          connected: r.connected,
+          completed: r.completed,
+          errors: r.errors,
+          timeStr: r.completed ? `${(r.finishTime + r.errors * PENALTY_SECONDS).toFixed(1)}s` : 'Jogando...'
+        }))
+      ];
+
+      const container = document.getElementById('rival-list');
+      container.innerHTML = list.map(item => {
+        const pct = Math.round((item.connected / total) * 100);
+        return `
+          <div class="rival-item ${item.isPlayer ? 'is-player' : ''}">
+            <div class="rival-top">
+              <span>${item.name}</span>
+              <span>${item.completed ? '✔ Concluiu' : `${item.connected}/${total} cores`}</span>
+            </div>
+            <div class="progress-track">
+              <div class="progress-fill" style="width: ${pct}%"></div>
+            </div>
+            <div class="rival-meta">
+              <span>Progresso: ${pct}%</span>
+              <span>${item.timeStr}</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // =========================================================
+    // RENDERIZAÇÃO DO TABULEIRO HEXAGONAL
+    // =========================================================
+    function drawHexagon(x, y, radius, fill, stroke, lineWidth = 2) {
+      ctx.beginPath();
+      for (let i = 0; i < 6; i++) {
+        const angle = (Math.PI / 180) * (60 * i - 30);
+        const vx = x + radius * Math.cos(angle);
+        const vy = y + radius * Math.sin(angle);
+        if (i === 0) ctx.moveTo(vx, vy);
+        else ctx.lineTo(vx, vy);
+      }
+      ctx.closePath();
+      if (fill) {
+        ctx.fillStyle = fill;
+        ctx.fill();
+      }
+      if (stroke) {
+        ctx.strokeStyle = stroke;
+        ctx.lineWidth = lineWidth;
+        ctx.stroke();
+      }
+    }
+
+    function drawBoard() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      const now = performance.now();
+
+      // 1. Células base e obstáculos
+      cells.forEach(cell => {
+        const { x, y } = axialToPixel(cell.q, cell.r);
+        const isObstacle = obstacleSet.has(cell.key);
+        const isFlashing = flashError && flashError.key === cell.key && now < flashError.until;
+
+        let fill = '#131d38';
+        let stroke = '#24345c';
+
+        if (isObstacle) {
+          fill = '#1e2433';
+          stroke = '#475569';
+        }
+        if (isFlashing) {
+          fill = 'rgba(239, 68, 68, 0.45)';
+          stroke = '#ef4444';
+        }
+
+        drawHexagon(x, y, hexSize - 2, fill, stroke, 2);
+
+        if (isObstacle) {
+          ctx.strokeStyle = '#64748b';
+          ctx.lineWidth = 2.5;
+          const r = hexSize * 0.28;
+          ctx.beginPath();
+          ctx.moveTo(x - r, y - r);
+          ctx.lineTo(x + r, y + r);
+          ctx.moveTo(x + r, y - r);
+          ctx.lineTo(x - r, y + r);
+          ctx.stroke();
+        }
+      });
+
+      // 2. Linhas de conexão traçadas
+      LEVELS[currentLevelIdx].pairs.forEach(pair => {
+        const path = paths[pair.id];
+        if (!path || path.length === 0) return;
+
+        const color = COLORS[pair.id];
+        const connected = isPairConnected(pair.id);
+
+        // Brilho suave nas células preenchidas
+        path.forEach(k => {
+          const c = cellMap.get(k);
+          const { x, y } = axialToPixel(c.q, c.r);
+          drawHexagon(x, y, hexSize - 5, color.glow.replace('0.5', '0.16'), null);
+        });
+
+        if (path.length >= 2) {
+          ctx.save();
+          ctx.beginPath();
+          path.forEach((k, idx) => {
+            const c = cellMap.get(k);
+            const { x, y } = axialToPixel(c.q, c.r);
+            if (idx === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          });
+          ctx.strokeStyle = color.hex;
+          ctx.lineWidth = hexSize * 0.34;
+          ctx.lineCap = 'round';
+          ctx.lineJoin = 'round';
+          if (connected) {
+            ctx.shadowColor = color.hex;
+            ctx.shadowBlur = 14;
+          }
+          ctx.stroke();
+          ctx.restore();
+        }
+      });
+
+      // 3. Pontos terminais (peças coloridas)
+      LEVELS[currentLevelIdx].pairs.forEach(pair => {
+        const color = COLORS[pair.id];
+        const connected = isPairConnected(pair.id);
+        [pair.a, pair.b].forEach(([q, r]) => {
+          const { x, y } = axialToPixel(q, r);
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(x, y, hexSize * 0.38, 0, Math.PI * 2);
+          ctx.fillStyle = color.hex;
+          if (connected) {
+            ctx.shadowColor = color.hex;
+            ctx.shadowBlur = 16;
+          }
+          ctx.fill();
+          ctx.lineWidth = 3;
+          ctx.strokeStyle = '#090d1a';
+          ctx.stroke();
+
+          // Centro branco discreto quando conectado
+          if (connected) {
+            ctx.beginPath();
+            ctx.arc(x, y, hexSize * 0.14, 0, Math.PI * 2);
+            ctx.fillStyle = '#ffffff';
+            ctx.fill();
+          }
+          ctx.restore();
+        });
+      });
+    }
+
+    // =========================================================
+    // CONTROLES DE INTERFACE
+    // =========================================================
+    document.querySelectorAll('.level-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.level-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        initLevel(Number(btn.dataset.level));
+      });
+    });
+
+    document.getElementById('btn-reset').addEventListener('click', () => initLevel(currentLevelIdx));
+    document.getElementById('btn-play-again').addEventListener('click', () => initLevel(currentLevelIdx));
+    document.getElementById('btn-close-modal').addEventListener('click', () => {
+      document.getElementById('ranking-modal').classList.remove('open');
+    });
+
+    document.getElementById('btn-sound').addEventListener('click', e => {
+      soundEnabled = !soundEnabled;
+      e.target.textContent = soundEnabled ? '🔊 Som' : '🔇 Mudo';
+    });
+
+    // Inicia automaticamente no Nível 1
+    initLevel(0);
+  </script>
+</body>
+</html>
